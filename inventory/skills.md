@@ -44,6 +44,7 @@ enumerated here.
 | pdf | [anthropics/skills](https://github.com/anthropics/skills) |
 | pptx | [anthropics/skills](https://github.com/anthropics/skills) |
 | xlsx | [anthropics/skills](https://github.com/anthropics/skills) |
+| herdr | [herdrdev/herdr](https://github.com/herdrdev/herdr) |
 
 **Backstop** — anything outside the keep-set is left to [`find-skills`](https://skills.sh),
 which discovers and installs skills on demand. The long tail is not kept installed; it is
@@ -52,6 +53,12 @@ fetched the moment a task needs it.
 **Plugin-provided skills** — many plugins ship their own skills (impeccable, plugin-dev,
 codeguard-security, etc.). Those install through the plugin system, not skills.sh. See
 [plugins.md](plugins.md).
+
+**App-managed skills** — the Herdr desktop app ([herdr-gpui](https://github.com/penso/herdr-gpui))
+writes `herdr-gpui-browser` and `herdr-automations` into `~/.agents/skills/` and
+`~/.claude/skills/` and refreshes them on every launch. They stay out of skills.sh: the
+app rewrites their commands to full paths inside the app bundle, and the upstream copies
+assume those commands are on PATH.
 
 ## Day-to-day
 
