@@ -81,10 +81,10 @@ Braintrust parallel research across peer CLIs. For single lookups, the tool depe
 - **DeepWiki** for understanding open source codebases without cloning.
 - **context7 plugin** for up-to-date library, SDK, and CLI docs. Use it even when the answer feels obvious, since training data lags real API changes.
 
-### Agent Terminal (cmux)
+### Agent Terminal (Herdr)
 
-[cmux](https://cmux.com) is the terminal layer for running many agents in parallel: workspace-per-agent with notification rings, session resume across relaunches for every installed harness, per-harness sidebar colors, and one-click persistent tmux sessions on a remote always-on host with live agent-summary titles. Full configuration, the group + button pattern, and the sharp edges are in [cmux-remote-agents.md](cmux-remote-agents.md).
+[Herdr](https://herdr.dev) is the terminal layer for running many agents in parallel: the Herdr TUI for agent panes in any terminal, herdr-core for lead agents that start child agents and hear back, and the Herdr 2 desktop app for watching that tree. See [herdr-agent-terminal.md](herdr-agent-terminal.md).
 
-### Multi-Account Claude + cmux Resume
+### Multi-Account Claude Resume
 
-Parallel Claude seats: one **main** account (`claude` / `~/.claude`) plus **additional** accounts (`account-1-claude`, …), each sticky on cmux quit/reopen. Not account switching. Profile launchers, session map, and `automation.claudeBinaryPath` dispatch: [cmux-claude-multi-account-resume.md](cmux-claude-multi-account-resume.md).
+Parallel Claude seats: one **main** account (`claude` / `~/.claude`) plus **additional** accounts (`account-1-claude`, …). A session map and a zsh `claude` function reopen each session on the account that started it, by hand or when Herdr restores it. See [claude-multi-account-resume.md](claude-multi-account-resume.md).

@@ -39,8 +39,8 @@ Patterns for how the tools compose together. These are atomic building blocks, n
 | **Knowledge Capture** | [Kindling](https://github.com/drewburchfield/kindling) with Zettelkasten + CODE + PARA, semantic search via [obsidian-graph](https://github.com/drewburchfield/obsidian-graph) (Voyage Context-3 + pgvector) |
 | **Skill Distribution** | [skills.sh](https://skills.sh) installs each skill to all harnesses at once (`skills add -a ...`); canonical store at `~/.agents/skills/`, Claude Code symlinked in |
 | **Setup Audit** | First-principles review of source of truth, reproducibility, drift detection, and tutorial gaps. See [setup audit](workflows/setup-audit.md) |
-| **Agent Terminal** | [cmux](https://cmux.com) workspace-per-agent terminal: session resume for all harnesses, per-harness colors, one-click persistent remote sessions with live titles. See [cmux guide](workflows/cmux-remote-agents.md) |
-| **Multi-Account Claude Resume** | Main + additional Claude logins as parallel sticky seats (not account switching); cmux quit/reopen keeps each tab’s `CLAUDE_CONFIG_DIR`. See [multi-account resume](workflows/cmux-claude-multi-account-resume.md) and [`scripts/claude-multi-account/`](scripts/claude-multi-account/) |
+| **Agent Terminal** | [Herdr](https://herdr.dev): the Herdr TUI for agent panes in any terminal, herdr-core for lead agents that run child agents and hear back, and the Herdr 2 desktop app to watch the tree. See [Herdr agent terminal](workflows/herdr-agent-terminal.md) |
+| **Multi-Account Claude Resume** | Main + additional Claude logins as parallel sticky seats. A session map and a zsh `claude` function reopen every session on the account that started it, including Herdr restores. See [multi-account resume](workflows/claude-multi-account-resume.md) |
 
 ## Configuration Reference
 

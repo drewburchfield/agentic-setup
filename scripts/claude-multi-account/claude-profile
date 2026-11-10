@@ -14,8 +14,9 @@
 # Or call explicitly:
 #   claude-profile account-1 [--share-history] [claude args...]
 #
-# Inside cmux, launches go through the per-surface Claude shim so hooks fire and
-# cmux-claude-profile-dispatch can pin the profile on auto-resume.
+# The session hook (claude-profile-record) maps each session to this profile, so
+# `claude --resume <id>` in zsh (claude-dispatch.zsh) and Herdr restores reopen it
+# on the same account.
 set -euo pipefail
 
 SOURCE_DIR="${CLAUDE_SHARED_DIR:-$HOME/.claude}"
@@ -58,8 +59,8 @@ Environment:
   CLAUDE_<NAME>_DIR      override one profile's directory (NAME uppercased,
                          non-alnum -> _). Example: CLAUDE_ACCOUNT_1_DIR.
 
-Inside cmux, the launcher prefers the per-surface Claude shim so session
-hooks and cmux-claude-profile-dispatch keep this additional account on resume.
+Sessions started here are recorded to ~/.claude-profiles/session-map.json, so
+`claude --resume <id>` (with claude-dispatch.zsh) reopens them on this account.
 EOF
 }
 
@@ -110,31 +111,6 @@ resolve_claude() {
   if [[ -n "${CLAUDE_BIN:-}" && -x "$CLAUDE_BIN" ]]; then
     printf '%s\n' "$CLAUDE_BIN"
     return 0
-  fi
-
-  # Inside cmux: prefer the per-surface shim / bundled wrapper so hooks fire and
-  # automation.claudeBinaryPath (profile dispatch) is used. The shim is often
-  # NOT first on PATH in an already-open shell.
-  if [[ -n "${CMUX_SURFACE_ID:-}" ]]; then
-    local candidate
-    for candidate in \
-      "${CMUX_CLAUDE_WRAPPER_SHIM:-}" \
-      "${TMPDIR:-/tmp}/cmux-cli-shims/${CMUX_SURFACE_ID}/claude" \
-      "/Applications/cmux.app/Contents/Resources/bin/cmux-claude-wrapper"
-    do
-      if [[ -n "$candidate" && -x "$candidate" ]]; then
-        printf '%s\n' "$candidate"
-        return 0
-      fi
-    done
-    if command -v type >/dev/null 2>&1; then
-      local p
-      p="$(type -P claude 2>/dev/null || true)"
-      if [[ -n "$p" && -x "$p" ]]; then
-        printf '%s\n' "$p"
-        return 0
-      fi
-    fi
   fi
 
   if [[ -x "$HOME/.local/bin/claude" ]]; then
@@ -236,7 +212,6 @@ print_status() {
   echo "Config dir:  $PROFILE_DIR"
   echo "Shared from: $SOURCE_DIR"
   echo "Claude bin:  $claude_bin"
-  echo "cmux surface:${CMUX_SURFACE_ID:- (not in cmux)}"
   if is_logged_in; then
     echo "Login:       credentials present (likely already logged in)"
   else
@@ -352,9 +327,7 @@ EOF
   fi
 
   export CLAUDE_CONFIG_DIR="$PROFILE_DIR"
-  export CMUX_CLAUDE_PROFILE_NAME="$PROFILE_NAME"
-  export CMUX_PRESERVE_CLAUDE_AUTH_SELECTION_ENV=1
-  export CMUX_PRESERVE_CLAUDE_AUTH_SELECTION_ENV_KEYS="${CMUX_PRESERVE_CLAUDE_AUTH_SELECTION_ENV_KEYS:-CLAUDE_CONFIG_DIR}"
+  export CLAUDE_PROFILE="$PROFILE_NAME"
 
   if ((${#claude_args[@]})); then
     exec "$claude_bin" "${claude_args[@]}"

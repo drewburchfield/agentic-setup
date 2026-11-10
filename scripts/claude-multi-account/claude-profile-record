@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# cmux-claude-profile-record — Claude SessionStart/Stop hook
+# claude-profile-record — Claude SessionStart/Stop hook
 #
 # When CLAUDE_CONFIG_DIR points at a profile under ~/.claude-profiles, record
-# session_id -> configDir so cmux-claude-profile-dispatch can restore the
-# correct account on cmux auto-resume.
+# session_id -> configDir so `claude --resume <id>` (zsh) can restore the
+# correct client account (Herdr TUI restore uses it too).
 set -euo pipefail
 
-MAP_PATH="${CMUX_CLAUDE_PROFILE_MAP:-$HOME/.cmuxterm/claude-config-dir-by-session.json}"
+MAP_PATH="${CLAUDE_PROFILE_MAP:-$HOME/.claude-profiles/session-map.json}"
 PROFILES_ROOT="${CLAUDE_PROFILES_ROOT:-$HOME/.claude-profiles}"
 
 # Always exit 0 so a hook failure never blocks Claude.

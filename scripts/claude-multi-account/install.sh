@@ -1,25 +1,23 @@
 #!/usr/bin/env bash
-# Install multi-account Claude profile launchers + cmux resume dispatch.
+# Install multi-account Claude profile launchers, the session recorder, and zsh resume dispatch.
 #
 # Usage:
-#   ./install.sh                        # install dispatch, record hook, generic launcher
+#   ./install.sh                        # install record hook, zsh dispatch, generic launcher
 #   ./install.sh account-1 account-2    # also create account-1-claude, account-2-claude
 #
-# Idempotent. Backs up ~/.claude/settings.json and ~/.config/cmux/cmux.json before
-# editing. Does not log you in; first profile launch still prompts OAuth.
+# Idempotent. Backs up ~/.claude/settings.json before editing. Does not log you in; first profile launch still prompts OAuth.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 BIN="${CLAUDE_MULTI_ACCOUNT_BIN:-$HOME/.local/bin}"
-MAP_DIR="${CMUX_CLAUDE_PROFILE_MAP_DIR:-$HOME/.cmuxterm}"
 PROFILES_ROOT="${CLAUDE_PROFILES_ROOT:-$HOME/.claude-profiles}"
 
-DISPATCH_SRC="$ROOT/cmux-claude-profile-dispatch"
-RECORD_SRC="$ROOT/cmux-claude-profile-record"
+DISPATCH_SRC="$ROOT/claude-dispatch.zsh"
+RECORD_SRC="$ROOT/claude-profile-record"
 LAUNCHER_SRC="$ROOT/claude-profile"
 
-DISPATCH_DST="$BIN/cmux-claude-profile-dispatch"
-RECORD_DST="$BIN/cmux-claude-profile-record"
+DISPATCH_DST="${CLAUDE_DISPATCH_DIR:-$HOME/.local/share/claude-multi-account}/claude-dispatch.zsh"
+RECORD_DST="$BIN/claude-profile-record"
 LAUNCHER_DST="$BIN/claude-profile"
 
 timestamp() { date +%Y%m%d%H%M%S; }
@@ -59,7 +57,7 @@ def ensure(event: str) -> None:
     entries = hooks.get(event) or []
     if not isinstance(entries, list):
         entries = []
-    if "cmux-claude-profile-record" in json.dumps(entries):
+    if "claude-profile-record" in json.dumps(entries):
         print(f"{event}: record hook already present")
         hooks[event] = entries
         return
@@ -83,36 +81,6 @@ print(f"updated {path}")
 PY
 }
 
-ensure_cmux_binary_path() {
-  local cfg="$HOME/.config/cmux/cmux.json"
-  mkdir -p "$(dirname "$cfg")"
-  if [[ ! -f "$cfg" ]]; then
-    cat >"$cfg" <<'EOF'
-{
-  "$schema": "https://raw.githubusercontent.com/manaflow-ai/cmux/main/web/data/cmux.schema.json",
-  "schemaVersion": 1
-}
-EOF
-  fi
-  backup_file "$cfg"
-  python3 - "$cfg" "$DISPATCH_DST" <<'PY'
-import json, sys
-from pathlib import Path
-
-path, dispatch = Path(sys.argv[1]), sys.argv[2]
-data = json.loads(path.read_text() or "{}")
-auto = data.setdefault("automation", {})
-auto["claudeBinaryPath"] = dispatch
-data["automation"] = auto
-path.write_text(json.dumps(data, indent=2) + "\n")
-print(f"set automation.claudeBinaryPath = {dispatch}")
-print(f"updated {path}")
-PY
-  if command -v cmux >/dev/null 2>&1; then
-    cmux reload-config >/dev/null 2>&1 || true
-    echo "reloaded cmux config (if cmux is running)"
-  fi
-}
 
 make_profile_symlink() {
   local name="$1"
@@ -127,15 +95,14 @@ main() {
     [[ -f "$f" ]] || die "missing $f"
   done
 
-  install_script "$DISPATCH_SRC" "$DISPATCH_DST"
+  mkdir -p "$(dirname "$DISPATCH_DST")"; cp "$DISPATCH_SRC" "$DISPATCH_DST"; echo "installed $DISPATCH_DST"
   install_script "$RECORD_SRC" "$RECORD_DST"
   install_script "$LAUNCHER_SRC" "$LAUNCHER_DST"
 
-  mkdir -p "$MAP_DIR" "$PROFILES_ROOT"
+  mkdir -p "$PROFILES_ROOT"
   chmod 700 "$PROFILES_ROOT" 2>/dev/null || true
 
   ensure_settings_hook
-  ensure_cmux_binary_path
 
   if [[ $# -gt 0 ]]; then
     local name
@@ -157,13 +124,13 @@ Next:
   1. Main account is unchanged:  claude
   2. Additional account:         <name>-claude --share-history
      First launch prompts OAuth for that login only.
-  3. Prefer launching additional accounts inside cmux so resume stays sticky.
-  4. Map file: $MAP_DIR/claude-config-dir-by-session.json
-  5. Optional smoke test (no TUI):
-       CMUX_CLAUDE_REAL_BIN=/bin/echo \\
-         $DISPATCH_DST --resume <session-id-from-an-additional-account-run>
+  3. Add to ~/.zshrc so `claude --resume <id>` reopens sessions on their account:
+       source $DISPATCH_DST
+  4. Map file: $PROFILES_ROOT/session-map.json (written by the SessionStart/Stop hook)
+  5. Optional check, after one session on an additional account:
+       zsh -ic '_claude_dispatch_profile --resume <session-id>'   # prints the profile name
 
-See workflows/cmux-claude-multi-account-resume.md
+See workflows/claude-multi-account-resume.md
 EOF
 }
 

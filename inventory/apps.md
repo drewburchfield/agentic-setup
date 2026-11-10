@@ -45,7 +45,7 @@ Listed in priority order. All share a unified skill library via skills.sh.
 | App | Description |
 |-----|-------------|
 | [Warp](https://www.warp.dev/) | AI-native terminal |
-| [CMUX](https://www.cmux.dev/) | Native macOS terminal built on libghostty (the Ghostty rendering engine). Vertical tabs with git branch context, notification rings for agent attention, split panes for parallel agent work, embedded browser, and socket API for automation. |
+| [Herdr](https://herdr.dev/) | Agent terminal family: the Herdr TUI (a multiplexer for coding agents, runs in any terminal), herdr-core (headless runtime where agents start and supervise other agents), and the Herdr 2 desktop app (spaces, tabs, and an agents sidebar that nests children under their lead) |
 
 ## Editors
 
