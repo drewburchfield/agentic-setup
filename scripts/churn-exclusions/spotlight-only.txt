@@ -1,0 +1,9 @@
+# Folders to keep out of Spotlight only. One glob per line; ~ is the home folder.
+# These still go to Time Machine and Backblaze, so list noise here even when it
+# can't be recreated. Dot-prefixed folders (.worktrees) need no entry: Spotlight
+# already skips them.
+~/dev/worktrees
+~/dev/security-checker/evidence
+~/dev/projects/uptime-stack/runtime
+~/dev/projects/uptime-stack/artifacts
+~/dev/projects/open-chat-platforms/*/repo

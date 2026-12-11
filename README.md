@@ -41,6 +41,7 @@ Patterns for how the tools compose together. These are atomic building blocks, n
 | **Setup Audit** | First-principles review of source of truth, reproducibility, drift detection, and tutorial gaps. See [setup audit](workflows/setup-audit.md) |
 | **Agent Terminal** | [Herdr](https://herdr.dev): the Herdr TUI for agent panes in any terminal, herdr-core for lead agents that run child agents and hear back, and the Herdr 2 desktop app to watch the tree. See [Herdr agent terminal](workflows/herdr-agent-terminal.md) |
 | **Multi-Account Claude Resume** | Main + additional Claude logins as parallel sticky seats. A session map and a zsh `claude` function reopen every session on the account that started it, including Herdr restores. See [multi-account resume](workflows/claude-multi-account-resume.md) |
+| **Churn Exclusions** | Nightly jobs that keep dependency, build, and cache folders out of Spotlight, Time Machine, and Backblaze. See [churn exclusions](scripts/churn-exclusions/README.md) |
 
 ## Configuration Reference
 

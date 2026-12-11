@@ -1,0 +1,3 @@
+# churnpaths list. Folders come from generate.sh (run daily by launchd).
+# Add hand-written rules below; see `churnpaths -h` for the syntax.
+include ~/.local/state/churnpaths/generated.txt

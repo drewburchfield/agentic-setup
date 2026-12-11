@@ -1,0 +1,2 @@
+# Backblaze list for churnpaths: folders the pattern rules miss. Built by generate.sh.
+include __HOME__/.local/state/churnpaths/backblaze-extra.txt
