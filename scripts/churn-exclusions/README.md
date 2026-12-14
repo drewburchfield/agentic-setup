@@ -9,7 +9,7 @@ Coding agents create and rewrite thousands of dependency, build, and cache files
 | 03:00 | `com.drewburchfield.churnpaths` | user | Runs `run.sh`, which calls `generate.sh` to rebuild the lists, then applies the main list to Time Machine with [churnpaths](https://github.com/drewburchfield/churnpaths). |
 | 03:30 | `com.drewburchfield.churnpaths-root` | root | Runs the `churnpaths-spotlight-sync` helper, which adds both lists to the Spotlight Privacy list, then runs `root-sync.sh` to pass the Backblaze list to churnpaths. |
 
-The root job exists because the Spotlight Privacy list lives in a root-owned file, `/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist`. The helper only adds entries, writes the file in place, and saves a copy to `/var/db/churnpaths-root` before each run. churnpaths' own Spotlight target crashes `mds` on macOS 27, so nothing here calls it.
+The root job exists because the Spotlight Privacy list lives in a root-owned file, `/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist`. The helper only adds entries, writes the file in place, restarts the indexer when it added any, and saves a copy to `/var/db/churnpaths-root` before each run. churnpaths' own Spotlight target crashes `mds` on macOS 27, so nothing here calls it.
 
 ### Full Disk Access
 
@@ -76,6 +76,7 @@ Run a job by hand with `launchctl kickstart gui/$(id -u)/com.drewburchfield.chur
 - **Spotlight has no pattern exclusions.** Every folder needs its own entry, which is why the list is regenerated nightly.
 - **Three exclusion methods work on macOS 27.** The Privacy list, a `.noindex` suffix on the folder name, and a dot prefix on the folder name. Per-repo `.worktrees` folders are skipped for that reason. `.metadata_never_index` marker files are ignored.
 - **`~/Library` is mostly withheld from results.** Spotlight may still index files there, apart from `Application Support`, which is fully searchable.
+- **The indexer loads the Privacy list only when it starts.** `mds` ignores later edits to the file and writes its in-memory copy back on any settings change, including `mdutil -E` and `mdutil -i off`. The helper therefore force-restarts `mds` after it adds entries. System Integrity Protection blocks `launchctl kickstart` for `mds`, so the helper sends SIGKILL and launchd starts it again.
 - **Excluding a folder does not purge its old entries.** New files stay out of the index, and entries from before the exclusion stay in it until Spotlight's housekeeping or a rebuild with `sudo mdutil -E /System/Volumes/Data`.
 - **macOS upgrades can empty the Privacy list.** Check the entry count after each upgrade. The root job refills it on its next run.
 - **Time Machine exclusions are sticky.** Removing a folder from the list never re-includes it. Undo with `tmutil removeexclusion PATH`.

@@ -7,7 +7,7 @@
 //   LIST    file of `path <folder>` lines
 //   --then  script to run afterwards (the Backblaze sync)
 //
-// Adds only. Accepts real, non-symlinked folders inside --home. Backs the plist up
+// Adds only, and restarts mds when it adds. Accepts real, non-symlinked folders inside --home. Backs the plist up
 // to /var/db/churnpaths-root before writing and keeps the newest 14 copies.
 import Foundation
 
@@ -76,6 +76,15 @@ func syncSpotlight() {
         }
         // Write in place so the file keeps its owner, mode and extended attributes.
         fh.truncateFile(atOffset: 0); fh.write(out); fh.synchronizeFile(); fh.closeFile()
+        // mds reads this file only when it starts, and rewrites it from memory on
+        // any settings change. SIGKILL stops it before it can write its old copy;
+        // launchd starts it again and it loads the new list. SIP blocks
+        // `launchctl kickstart` for mds, so a signal is the only route.
+        let k = Process()
+        k.executableURL = URL(fileURLWithPath: "/usr/bin/killall")
+        k.arguments = ["-9", "mds"]
+        do { try k.run(); k.waitUntilExit(); log("spotlight: restarted mds to load the new list") }
+        catch { log("spotlight: could not restart mds; the list loads at next boot") }
     }
     log("spotlight: added \(added), already present \(skipped), rejected \(rejected), total \(exclusions.count)")
 }
