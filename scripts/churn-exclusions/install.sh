@@ -22,12 +22,21 @@ launchctl bootstrap "gui/$(id -u)" "$AGENT"
 echo "installed user agent $LABEL (daily 03:00)"
 
 if [ "${1:-}" = "--root" ]; then
-  TMP="$(mktemp)"; fill "$ROOT/root-sync.sh" > "$TMP"
+  # The helper is signed with a stable identity so its Full Disk Access grant
+  # survives rebuilds. Override with CHURNPATHS_SIGN_ID.
+  SIGN_ID="${CHURNPATHS_SIGN_ID:-$(security find-identity -v -p codesigning | sed -n 's/.*"\(Apple Development[^"]*\)".*/\1/p' | head -1)}"
+  [ -n "$SIGN_ID" ] || { echo "no code-signing identity found; set CHURNPATHS_SIGN_ID" >&2; exit 1; }
+  BUILD="$(mktemp -d)"
+  swiftc -O -o "$BUILD/churnpaths-spotlight-sync" "$ROOT/spotlight-sync/main.swift"
+  codesign --force --options runtime -i com.drewburchfield.churnpaths-spotlight-sync -s "$SIGN_ID" "$BUILD/churnpaths-spotlight-sync"
+  fill "$ROOT/root-sync.sh" > "$BUILD/root-sync"
+  fill "$ROOT/$LABEL-root.plist" > "$BUILD/root.plist"
   sudo install -d -o root -g wheel -m 755 /usr/local/libexec
-  sudo install -o root -g wheel -m 755 "$TMP" /usr/local/libexec/churnpaths-root-sync
-  sudo install -o root -g wheel -m 644 "$ROOT/$LABEL-root.plist" "/Library/LaunchDaemons/$LABEL-root.plist"
-  rm -f "$TMP"
+  sudo install -o root -g wheel -m 755 "$BUILD/churnpaths-spotlight-sync" /usr/local/libexec/churnpaths-spotlight-sync
+  sudo install -o root -g wheel -m 755 "$BUILD/root-sync" /usr/local/libexec/churnpaths-root-sync
+  sudo install -o root -g wheel -m 644 "$BUILD/root.plist" "/Library/LaunchDaemons/$LABEL-root.plist"
   sudo launchctl bootout "system/$LABEL-root" 2>/dev/null || true
   sudo launchctl bootstrap system "/Library/LaunchDaemons/$LABEL-root.plist"
   echo "installed root job $LABEL-root (daily 03:30)"
+  echo "grant Full Disk Access to /usr/local/libexec/churnpaths-spotlight-sync in System Settings"
 fi

@@ -7,11 +7,18 @@ Coding agents create and rewrite thousands of dependency, build, and cache files
 | Time | Job | Runs as | What it does |
 | --- | --- | --- | --- |
 | 03:00 | `com.drewburchfield.churnpaths` | user | Runs `run.sh`, which calls `generate.sh` to rebuild the lists, then applies the main list to Time Machine with [churnpaths](https://github.com/drewburchfield/churnpaths). |
-| 03:30 | `com.drewburchfield.churnpaths-root` | root | Runs `root-sync.sh`, which adds both lists to the Spotlight Privacy list and passes the Backblaze list to churnpaths. |
+| 03:30 | `com.drewburchfield.churnpaths-root` | root | Runs the `churnpaths-spotlight-sync` helper, which adds both lists to the Spotlight Privacy list, then runs `root-sync.sh` to pass the Backblaze list to churnpaths. |
 
-The root job exists because the Spotlight Privacy list lives in a root-owned file, `/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist`. `root-sync.sh` edits that file with PlistBuddy. It only adds entries, and it saves a copy of the file to `/var/db/churnpaths-root` before each run. churnpaths' own Spotlight target crashes `mds` on macOS 27, so nothing here calls it.
+The root job exists because the Spotlight Privacy list lives in a root-owned file, `/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist`. The helper only adds entries, writes the file in place, and saves a copy to `/var/db/churnpaths-root` before each run. churnpaths' own Spotlight target crashes `mds` on macOS 27, so nothing here calls it.
 
-The root job needs Full Disk Access to read that file. Without it the job logs `cannot read ... (no Full Disk Access)` and skips Spotlight, while Backblaze still syncs. Until access is granted, apply Spotlight from a terminal that has it: `sudo /usr/local/libexec/churnpaths-root-sync`.
+### Full Disk Access
+
+macOS blocks launchd jobs from the Spotlight store unless the program has Full Disk Access. The helper is a small signed Swift binary (`spotlight-sync/main.swift`) so that access goes to this one program and not to `/bin/bash`. Grant it once:
+
+1. Open System Settings, Privacy & Security, Full Disk Access.
+2. Click `+`, press Cmd-Shift-G, and enter `/usr/local/libexec/churnpaths-spotlight-sync`.
+
+The installer signs the helper with your Apple Development identity, so the grant survives rebuilds. Without the grant the job logs `cannot read ... (no Full Disk Access?)` and skips Spotlight, while Backblaze still syncs.
 
 ## The two lists
 
@@ -42,7 +49,7 @@ The root job needs Full Disk Access to read that file. Without it the job logs `
 
 ```bash
 ./install.sh          # user files and the 03:00 agent
-./install.sh --root   # also the 03:30 root job, uses sudo
+./install.sh --root   # also the 03:30 root job: builds and signs the helper, uses sudo
 ```
 
 The installer copies files into `~/.config/churnpaths`, so rerun it after editing anything here. It needs the `churnpaths` formula from `drewburchfield/tap`.
@@ -89,5 +96,6 @@ The Backblaze test is stricter than the Spotlight test. A folder belongs in `gen
 | `generate.sh`, `run.sh` | `~/.config/churnpaths/` |
 | `churn-paths.txt`, `backblaze.txt`, `spotlight-only.txt` | `~/.config/churnpaths/` |
 | `com.drewburchfield.churnpaths.plist` | `~/Library/LaunchAgents/` |
+| `spotlight-sync/main.swift` | compiled to `/usr/local/libexec/churnpaths-spotlight-sync` |
 | `root-sync.sh` | `/usr/local/libexec/churnpaths-root-sync` |
 | `com.drewburchfield.churnpaths-root.plist` | `/Library/LaunchDaemons/` |

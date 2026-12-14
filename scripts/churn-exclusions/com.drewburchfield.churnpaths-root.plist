@@ -6,9 +6,18 @@
   <string>com.drewburchfield.churnpaths-root</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/bin/bash</string>
+    <string>/usr/local/libexec/churnpaths-spotlight-sync</string>
+    <string>--home</string>
+    <string>__HOME__</string>
+    <string>--then</string>
     <string>/usr/local/libexec/churnpaths-root-sync</string>
+    <string>__HOME__/.local/state/churnpaths/generated.txt</string>
+    <string>__HOME__/.local/state/churnpaths/spotlight-only.generated.txt</string>
   </array>
+  <key>StandardOutPath</key>
+  <string>/var/log/churnpaths-root.log</string>
+  <key>StandardErrorPath</key>
+  <string>/var/log/churnpaths-root.log</string>
   <!-- Runs after the user agent regenerates the list at 03:00. -->
   <key>StartCalendarInterval</key>
   <dict>
