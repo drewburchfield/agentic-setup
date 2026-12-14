@@ -11,6 +11,8 @@ Coding agents create and rewrite thousands of dependency, build, and cache files
 
 The root job exists because the Spotlight Privacy list lives in a root-owned file, `/System/Volumes/Data/.Spotlight-V100/VolumeConfiguration.plist`. `root-sync.sh` edits that file with PlistBuddy. It only adds entries, and it saves a copy of the file to `/var/db/churnpaths-root` before each run. churnpaths' own Spotlight target crashes `mds` on macOS 27, so nothing here calls it.
 
+The root job needs Full Disk Access to read that file. Without it the job logs `cannot read ... (no Full Disk Access)` and skips Spotlight, while Backblaze still syncs. Until access is granted, apply Spotlight from a terminal that has it: `sudo /usr/local/libexec/churnpaths-root-sync`.
+
 ## The two lists
 
 `generate.sh` writes both lists to `~/.local/state/churnpaths/`.

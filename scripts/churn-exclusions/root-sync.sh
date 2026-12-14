@@ -26,8 +26,14 @@ echo "=== $(date '+%F %T')"
 mkdir -p "$BK"
 
 # --- Spotlight ---------------------------------------------------------------
-if [ -f "$PLIST" ]; then
-  cp -p "$PLIST" "$BK/VolumeConfiguration.plist.$(date +%Y%m%d-%H%M%S)"
+# Backing up first doubles as the access test: a launchd job without Full Disk
+# Access cannot read the Spotlight store, and PlistBuddy would then report
+# additions that never land.
+if [ ! -f "$PLIST" ]; then
+  echo "spotlight: missing $PLIST; skipped"
+elif ! cp -p "$PLIST" "$BK/VolumeConfiguration.plist.$(date +%Y%m%d-%H%M%S)"; then
+  echo "spotlight: cannot read $PLIST (no Full Disk Access); skipped"
+else
   ls -1t "$BK"/VolumeConfiguration.plist.* 2>/dev/null | tail -n +15 | while IFS= read -r f; do rm -f -- "$f"; done
   $PB -c "Print :Exclusions" "$PLIST" >/dev/null 2>&1 || $PB -c "Add :Exclusions array" "$PLIST"
   existing=$($PB -c "Print :Exclusions" "$PLIST" 2>/dev/null)
@@ -45,8 +51,6 @@ if [ -f "$PLIST" ]; then
   done
   total=$($PB -c "Print :Exclusions" "$PLIST" 2>/dev/null | grep -c '^    /')
   echo "spotlight: added $added, already present $skipped, rejected $rejected, total $total"
-else
-  echo "spotlight: missing $PLIST; skipped"
 fi
 
 # --- Backblaze ---------------------------------------------------------------
