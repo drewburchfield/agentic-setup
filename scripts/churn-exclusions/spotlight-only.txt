@@ -7,3 +7,14 @@
 ~/dev/projects/uptime-stack/runtime
 ~/dev/projects/uptime-stack/artifacts
 ~/dev/projects/open-chat-platforms/*/repo
+
+# A leading "+" keeps the whole folder in backups: nothing inside it goes on the
+# recreatable list. Use it for folders that are costly to rebuild or hold state.
++ ~/.lmstudio/models
++ ~/.cursor/extensions
++ ~/.agent-browser-profiles
++ ~/.local/share/opencode/snapshot
++ ~/.claude-profiles/*/session-env
++ ~/.claude-profiles/*/shell-snapshots
++ ~/.claude-profiles/*/paste-cache
++ ~/.claude-profiles/*/telemetry

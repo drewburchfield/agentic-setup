@@ -21,13 +21,13 @@ trap 'rm -f "$RAW" "$NEW" "${EXTRA_NEW:-}" "${SO_NEW:-}"' EXIT
 
 # 1. Fixed cache, package and tool folders.
 for p in .cache go/pkg .npm Library/pnpm .pnpm-store .bun/install/cache .cargo/registry \
-         .rustup/toolchains .m2/repository .agent-browser-profiles .cursor/extensions \
-         .vscode/extensions .lmstudio/extensions .lmstudio/models .claude/plugins/marketplaces \
-         .claude/plugins/cache .local/share/uv .rbenv .local/share/opencode/snapshot pinokio/bin; do
+         .rustup/toolchains .m2/repository \
+         .vscode/extensions .lmstudio/extensions .claude/plugins/marketplaces \
+         .claude/plugins/cache .local/share/uv .rbenv pinokio/bin; do
   [ -d "$H/$p" ] && echo "$H/$p" >> "$RAW"
 done
 for d in "$H"/.codex-*/.tmp \
-         "$H"/.claude-profiles/*/{plugins/cache,plugins/marketplaces,security/agent-sdk-venv,cache,paste-cache,session-env,shell-snapshots,telemetry}; do
+         "$H"/.claude-profiles/*/{plugins/cache,plugins/marketplaces,security/agent-sdk-venv,cache}; do
   [ -d "$d" ] && echo "$d" >> "$RAW"
 done
 
@@ -46,7 +46,7 @@ find "$H" \( -path "$H/Library" -o -path "$H/Documents" -o -path "$H/Desktop" \
              -o -name .nuxt -o -name .turbo -o -name .svelte-kit -o -name .gradle \
              -o -name .parcel-cache -o -name .angular -o -name .vite-cache -o -name .build \
              -o -name go-mod -o -name go-cache -o -name go-build -o -name pnpm-store \
-             -o -name pnpm-home -o -name bower_components -o -name embeddings_cache \
+             -o -name pnpm-home -o -name bower_components \
              -o -name .ruff_cache -o -name .tox -o -name .nox -o -name .eggs -o -name .nx \
              -o -name .expo -o -name .dart_tool -o -name .swiftpm -o -name DerivedData \
              -o -name .terraform -o -name .terragrunt-cache -o -name .ipynb_checkpoints \
@@ -77,9 +77,17 @@ done >> "$RAW" || true
 # 4. Filter and de-duplicate.
 #    build/out/target/coverage only count inside a git repo, and only with no tracked
 #    files (otherwise they may be real source or deliverables).
-/usr/bin/python3 -I - "$RAW" "$NEW" <<'PY'
-import os, subprocess, sys
-raw, new = sys.argv[1], sys.argv[2]
+#    Anything inside a "+" folder from spotlight-only.txt is dropped, so those
+#    folders stay whole in backups.
+/usr/bin/python3 -I - "$RAW" "$NEW" "${CHURNPATHS_CONF:-$H/.config/churnpaths}/spotlight-only.txt" <<'PY'
+import glob, os, subprocess, sys
+raw, new, so_src = sys.argv[1], sys.argv[2], sys.argv[3]
+keep_whole = []
+if os.path.exists(so_src):
+    for line in open(so_src):
+        line = line.strip()
+        if line.startswith("+"):  # "+" marks a folder to back up whole
+            keep_whole += [g + "/" for g in glob.glob(os.path.expanduser(line[1:].strip()))]
 AMBIG = {"build", "out", "target", "coverage"}
 paths = sorted({l.rstrip("\n") for l in open(raw, encoding="utf-8", errors="replace") if l.strip()})
 def ok(p):
@@ -94,6 +102,8 @@ out = []
 for p in paths:
     parts = p.split("/")
     if any("/".join(parts[:i]) in kept for i in range(2, len(parts))):
+        continue
+    if (p + "/").startswith(tuple(keep_whole)):
         continue
     if not ok(p):
         continue
@@ -168,15 +178,16 @@ SO_NEW="$(mktemp "$STATE/so.XXXXXX")"
   if [ -f "$SO_SRC" ]; then
     while IFS= read -r line; do
       case "$line" in ''|'#'*) continue ;; esac
+      line="${line#+}"; line="${line# }"
       pat="${line/#\~/$H}"
       for d in $pat; do
         [ -d "$d" ] && [ ! -L "$d" ] && echo "path $d"
       done
     done < "$SO_SRC"
   fi
-  # Fetch caches and archived worktree evidence anywhere under ~/dev.
+  # Fetch caches, embedding caches and archived worktree evidence under ~/dev.
   find "$H/dev" \( -name .git -o -name node_modules -o -name '.*' \) -prune -o \
-    -type d \( -name cache -o -name worktree-evidence \) -prune -print 2>/dev/null |
+    -type d \( -name cache -o -name worktree-evidence -o -name embeddings_cache \) -prune -print 2>/dev/null |
     sed 's/^/path /'
 } | /usr/bin/python3 -I -c '
 import os, subprocess, sys

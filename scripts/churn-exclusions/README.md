@@ -41,9 +41,9 @@ The installer signs the helper with your Apple Development identity, so the gran
 
 ### Rules for `spotlight-only.generated.txt`
 
-1. **Globs in `spotlight-only.txt`.** One per line. Use this for worktree roots, evidence captures, and vendored clones.
+1. **Globs in `spotlight-only.txt`.** One per line. Use this for worktree roots, evidence captures, and vendored clones. Dependency folders inside them still go on the recreatable list. A leading `+` keeps the whole folder in backups, for folders that are costly to rebuild or hold state, such as local model files and agent browser profiles.
 2. **Untracked `cache` folders under `~/dev`.** A folder named `cache` counts when git tracks nothing in it.
-3. **`worktree-evidence` folders under `~/dev`.**
+3. **`worktree-evidence` and `embeddings_cache` folders under `~/dev`.**
 
 ## Install
 
