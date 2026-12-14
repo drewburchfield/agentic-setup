@@ -22,7 +22,7 @@ trap 'rm -f "$RAW" "$NEW" "${EXTRA_NEW:-}" "${SO_NEW:-}"' EXIT
 # 1. Fixed cache, package and tool folders.
 for p in .cache go/pkg .npm Library/pnpm .pnpm-store .bun/install/cache .cargo/registry \
          .rustup/toolchains .m2/repository \
-         .vscode/extensions .lmstudio/extensions .claude/plugins/marketplaces \
+         .vscode/extensions .lmstudio/extensions .lmstudio/models .claude/plugins/marketplaces \
          .claude/plugins/cache .local/share/uv .rbenv pinokio/bin; do
   [ -d "$H/$p" ] && echo "$H/$p" >> "$RAW"
 done

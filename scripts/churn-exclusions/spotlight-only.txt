@@ -10,7 +10,6 @@
 
 # A leading "+" keeps the whole folder in backups: nothing inside it goes on the
 # recreatable list. Use it for folders that are costly to rebuild or hold state.
-+ ~/.lmstudio/models
 + ~/.cursor/extensions
 + ~/.agent-browser-profiles
 + ~/.local/share/opencode/snapshot
