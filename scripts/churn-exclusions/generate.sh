@@ -48,14 +48,17 @@ find "$H" \( -path "$H/Library" -o -path "$H/Documents" -o -path "$H/Desktop" \
              -o -name go-mod -o -name go-cache -o -name go-build -o -name pnpm-store \
              -o -name pnpm-home -o -name bower_components \
              -o -name .ruff_cache -o -name .tox -o -name .nox -o -name .eggs -o -name .nx \
-             -o -name .expo -o -name .dart_tool -o -name .swiftpm -o -name DerivedData \
+             -o -name .expo -o -name .dart_tool -o -name DerivedData \
              -o -name .terraform -o -name .terragrunt-cache -o -name .ipynb_checkpoints \
-             -o -name .output -o -name .vercel -o -name .wrangler -o -name .astro \
+             -o -name .output -o -name .vercel -o -name .astro \
              -o -name .docusaurus -o -name storybook-static \
              -o -name dist -o -name build -o -name out \
              -o -name coverage -o -name target -o -name .cache \
              -o \( -name Pods -path '*/ios/Pods' \) -o \( -name Build -path '*-derived/Build' \) \) \
   -prune -print 2>/dev/null >> "$RAW" || true
+
+#    Left out on purpose because they hold state: .wrangler (local D1 and Durable
+#    Object databases) and .swiftpm (Xcode workspace settings, registry config).
 
 # 3b. Caches recognised by what they contain, whatever they are named:
 #     - CACHEDIR.TAG: the cache-directory marker Cargo, uv, pip and others write.

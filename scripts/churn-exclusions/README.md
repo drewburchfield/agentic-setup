@@ -35,8 +35,9 @@ The installer signs the helper with your Apple Development identity, so the gran
 
 1. **Fixed folders.** Package stores and tool caches at known paths, such as `~/.npm`, `~/.cache`, `~/go/pkg`, and each Claude profile's cache folders.
 2. **Chromium and Electron caches.** Any `Cache`, `Code Cache`, `GPUCache`, or `Service Worker` folder under `~/Library/Application Support`.
-3. **Folder names.** `node_modules`, `site-packages`, `.venv`, `__pycache__`, `go-mod`, `go-cache`, `.turbo`, `.next`, `.wrangler`, `DerivedData`, and the rest of the list in section 3 of the script.
+3. **Folder names.** `node_modules`, `site-packages`, `.venv`, `__pycache__`, `go-mod`, `go-cache`, `.turbo`, `.next`, `DerivedData`, and the rest of the list in section 3 of the script.
 4. **Contents.** A folder holding `CACHEDIR.TAG` or `pyvenv.cfg`, and any folder with a `cache/download/sumdb` subfolder, which is the layout of a Go module cache. This catches caches whatever they are named.
+   `.wrangler` and `.swiftpm` are left off on purpose. They hold local databases and workspace settings.
 5. **Ambiguous names.** `build`, `out`, `target`, and `coverage` count only inside a git repo that tracks no files in them.
 
 ### Rules for `spotlight-only.generated.txt`
