@@ -78,8 +78,8 @@ while IFS= read -r m; do
 done >> "$RAW" || true
 
 # 4. Filter and de-duplicate.
-#    build/out/target/coverage only count inside a git repo, and only with no tracked
-#    files (otherwise they may be real source or deliverables).
+#    Build-style folders (dist, build, out, ...) must also pass a contents test, since
+#    they can hold finished work.
 #    Anything inside a "+" folder from spotlight-only.txt is dropped, so those
 #    folders stay whole in backups.
 /usr/bin/python3 -I - "$RAW" "$NEW" "${CHURNPATHS_CONF:-$H/.config/churnpaths}/spotlight-only.txt" <<'PY'
@@ -91,15 +91,30 @@ if os.path.exists(so_src):
         line = line.strip()
         if line.startswith("+"):  # "+" marks a folder to back up whole
             keep_whole += [g + "/" for g in glob.glob(os.path.expanduser(line[1:].strip()))]
-AMBIG = {"build", "out", "target", "coverage"}
+# Build-style names say "output", yet people also ship finished work from them. These
+# count as recreatable only when git tracks nothing inside and they hold no documents,
+# data, media or archives. A CACHEDIR.TAG settles it: the tool that made it says cache.
+BUILD = {"build", "out", "target", "coverage", "dist", ".build", ".output"}
+NEEDS_REPO = {"build", "out", "target", "coverage"}
+WORK = {"pdf", "doc", "docx", "xls", "xlsx", "xlsm", "ppt", "pptx", "key", "pages",
+        "numbers", "csv", "tsv", "parquet", "zip", "7z", "rar", "tgz", "dmg", "sqlite",
+        "sqlite3", "duckdb", "ipynb", "mp4", "mov"}
+def holds_work(p):
+    for _, _, files in os.walk(p):
+        if any("." in f and f.rsplit(".", 1)[1].lower() in WORK for f in files):
+            return True
+    return False
 paths = sorted({l.rstrip("\n") for l in open(raw, encoding="utf-8", errors="replace") if l.strip()})
 def ok(p):
     if p.count("/") < 3:
         return False  # never the home folder itself or anything above it
-    if os.path.basename(p) not in AMBIG:
+    name = os.path.basename(p)
+    if name not in BUILD or os.path.exists(p + "/CACHEDIR.TAG"):
         return True
     r = subprocess.run(["git", "-C", p, "ls-files", "."], capture_output=True, text=True)
-    return r.returncode == 0 and r.stdout.strip() == ""
+    if r.stdout.strip() or (r.returncode != 0 and name in NEEDS_REPO):
+        return False
+    return not holds_work(p)
 kept = set()
 out = []
 for p in paths:

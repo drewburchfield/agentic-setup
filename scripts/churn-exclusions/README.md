@@ -38,7 +38,7 @@ The installer signs the helper with your Apple Development identity, so the gran
 3. **Folder names.** `node_modules`, `site-packages`, `.venv`, `__pycache__`, `go-mod`, `go-cache`, `.turbo`, `.next`, `DerivedData`, and the rest of the list in section 3 of the script.
 4. **Contents.** A folder holding `CACHEDIR.TAG` or `pyvenv.cfg`, and any folder with a `cache/download/sumdb` subfolder, which is the layout of a Go module cache. This catches caches whatever they are named.
    `.wrangler` and `.swiftpm` are left off on purpose. They hold local databases and workspace settings.
-5. **Ambiguous names.** `build`, `out`, `target`, and `coverage` count only inside a git repo that tracks no files in them.
+5. **Build-style names.** `dist`, `build`, `out`, `target`, `coverage`, `.build`, and `.output` count only when git tracks nothing in them and they hold no documents, spreadsheets, data files, video, or archives. `build`, `out`, `target`, and `coverage` must also sit inside a git repo. A folder with a `CACHEDIR.TAG` skips this test.
 
 ### Rules for `spotlight-only.generated.txt`
 
@@ -88,6 +88,8 @@ Sources: Howard Oakley's [exclusion reference](https://eclecticlight.co/2026/01/
 ## Backblaze
 
 Backblaze has its own pattern rules in `/Library/Backblaze.bzpkg/bzdata/bzexcluderules_editable.xml`, which it re-reads on each pass. Those rules cover most of `generated.txt`. churnpaths writes the remainder into a marked block in the same file.
+
+Do not add blanket patterns such as `/dist/` or `/.build/` there. A pattern cannot look inside a folder, and those two kept contractor drawings, spreadsheets, and packaged zips out of backups from November 2026 until they were removed on 2026-12-15.
 
 The Backblaze test is stricter than the Spotlight test. A folder belongs in `generated.txt` only when an install or build recreates it. Anything else goes in `spotlight-only.txt`.
 
